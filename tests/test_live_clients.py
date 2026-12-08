@@ -361,11 +361,11 @@ def test_cli_aws_policy_live_command_runs(monkeypatch):
         get_policy_meta={"Policy": {"DefaultVersionId": "v1"}},
         get_policy_version_doc={"PolicyVersion": {"Document": doc}},
     )
-    from typer.testing import CliRunner
+    from clirunner import make_runner
 
     from cloud_iam_auditor.main import app
 
-    runner = CliRunner()
+    runner = make_runner()
     result = runner.invoke(app, ["aws-policy", "arn:aws:iam::111:policy/test", "--json"])
     assert result.exit_code == 0, result.output
     import json as jsonmod
@@ -386,10 +386,10 @@ def test_cli_aws_policy_live_with_sarif_format_writes_valid_sarif(monkeypatch):
     )
     import json as jsonmod
 
-    from typer.testing import CliRunner
+    from clirunner import make_runner
 
     from cloud_iam_auditor.main import app
-    runner = CliRunner()
+    runner = make_runner()
     result = runner.invoke(app, ["aws-policy", "arn:aws:iam::111:policy/test", "--format", "sarif"])
     assert result.exit_code == 0, result.output
     doc = jsonmod.loads(result.stdout)
@@ -405,10 +405,10 @@ def test_cli_gcp_project_live_command_runs(monkeypatch):
     )
     import json as jsonmod
 
-    from typer.testing import CliRunner
+    from clirunner import make_runner
 
     from cloud_iam_auditor.main import app
-    runner = CliRunner()
+    runner = make_runner()
     result = runner.invoke(app, ["gcp-project", "myproj", "--json"])
     assert result.exit_code == 0, result.output
     payload = jsonmod.loads(result.stdout)
@@ -431,10 +431,10 @@ def test_cli_azure_live_command_runs(monkeypatch):
     )
     import json as jsonmod
 
-    from typer.testing import CliRunner
+    from clirunner import make_runner
 
     from cloud_iam_auditor.main import app
-    runner = CliRunner()
+    runner = make_runner()
     result = runner.invoke(app, ["azure-subscription", "--json"])
     assert result.exit_code == 0, result.output
     payload = jsonmod.loads(result.stdout)

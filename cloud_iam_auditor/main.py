@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, List, Optional
 
 import typer
 from rich.console import Console
@@ -148,7 +148,7 @@ def _emit_exit_code(exit_code: bool, findings: list[Finding]) -> None:
 
 @app.callback()
 def _root(
-    version: bool | None = typer.Option(
+    version: Optional[bool] = typer.Option(
         None,
         "--version",
         callback=_version_callback,
@@ -178,10 +178,10 @@ def scan(
         "--format",
         help="Output format: table | json | sarif. `--json` overrides this for compat.",
     ),
-    out: str | None = typer.Option(
+    out: Optional[str] = typer.Option(
         None, "--out", help="Write the report to the given path (required-readable for sarif)."
     ),
-    severity: str | None = typer.Option(
+    severity: Optional[str] = typer.Option(
         None,
         "--severity",
         help="Only report findings at or above this severity (low/medium/high/critical).",
@@ -276,12 +276,12 @@ def aws_account(
     ),
     fmt: str = typer.Option("table", "--format", help="table | json | sarif"),
     json_out: bool = typer.Option(False, "--json", help="Shorthand for --format json."),
-    out: str | None = typer.Option(None, "--out", help="Write the report to the given path."),
-    severity: str | None = typer.Option(None, "--severity", help="Threshold severity filter."),
+    out: Optional[str] = typer.Option(None, "--out", help="Write the report to the given path."),
+    severity: Optional[str] = typer.Option(None, "--severity", help="Threshold severity filter."),
     exit_code: bool = typer.Option(False, "--exit-code", help="Exit non-zero on findings."),
     no_color: bool = typer.Option(False, "--no-color", help="Disable ANSI colors."),
-    region: str | None = typer.Option(None, "--region", help="AWS region override."),
-    profile: str | None = typer.Option(None, "--profile", help="AWS profile override."),
+    region: Optional[str] = typer.Option(None, "--region", help="AWS region override."),
+    profile: Optional[str] = typer.Option(None, "--profile", help="AWS profile override."),
 ) -> None:
     """Live mode: enumerate managed IAM policies in the caller's AWS account."""
     from .cloud_clients.aws import fetch_managed_policies
@@ -311,12 +311,12 @@ def aws_policy(
     policy_arn: str = typer.Argument(..., help="ARN of the managed IAM policy to audit."),
     fmt: str = typer.Option("table", "--format", help="table | json | sarif"),
     json_out: bool = typer.Option(False, "--json", help="Shorthand for --format json."),
-    out: str | None = typer.Option(None, "--out", help="Write the report to the given path."),
-    severity: str | None = typer.Option(None, "--severity", help="Threshold severity filter."),
+    out: Optional[str] = typer.Option(None, "--out", help="Write the report to the given path."),
+    severity: Optional[str] = typer.Option(None, "--severity", help="Threshold severity filter."),
     exit_code: bool = typer.Option(False, "--exit-code", help="Exit non-zero on findings."),
     no_color: bool = typer.Option(False, "--no-color", help="Disable ANSI colors."),
-    region: str | None = typer.Option(None, "--region", help="AWS region override."),
-    profile: str | None = typer.Option(None, "--profile", help="AWS profile override."),
+    region: Optional[str] = typer.Option(None, "--region", help="AWS region override."),
+    profile: Optional[str] = typer.Option(None, "--profile", help="AWS profile override."),
 ) -> None:
     """Live mode: audit a single AWS managed IAM policy by ARN."""
     from .cloud_clients.aws import fetch_policy_by_arn
@@ -344,12 +344,12 @@ def aws_role(
     role_name: str = typer.Argument(..., help="Name of the IAM role to audit inline policies of."),
     fmt: str = typer.Option("table", "--format", help="table | json | sarif"),
     json_out: bool = typer.Option(False, "--json", help="Shorthand for --format json."),
-    out: str | None = typer.Option(None, "--out", help="Write the report to the given path."),
-    severity: str | None = typer.Option(None, "--severity", help="Threshold severity filter."),
+    out: Optional[str] = typer.Option(None, "--out", help="Write the report to the given path."),
+    severity: Optional[str] = typer.Option(None, "--severity", help="Threshold severity filter."),
     exit_code: bool = typer.Option(False, "--exit-code", help="Exit non-zero on findings."),
     no_color: bool = typer.Option(False, "--no-color", help="Disable ANSI colors."),
-    region: str | None = typer.Option(None, "--region", help="AWS region override."),
-    profile: str | None = typer.Option(None, "--profile", help="AWS profile override."),
+    region: Optional[str] = typer.Option(None, "--region", help="AWS region override."),
+    profile: Optional[str] = typer.Option(None, "--profile", help="AWS profile override."),
 ) -> None:
     """Live mode: audit inline policies attached to an IAM role."""
     from .cloud_clients.aws import fetch_role_inline_policies
@@ -379,8 +379,8 @@ def gcp_project(
     project_id: str = typer.Argument(..., help="GCP project ID to read IAM bindings for."),
     fmt: str = typer.Option("table", "--format", help="table | json | sarif"),
     json_out: bool = typer.Option(False, "--json", help="Shorthand for --format json."),
-    out: str | None = typer.Option(None, "--out", help="Write the report to the given path."),
-    severity: str | None = typer.Option(None, "--severity", help="Threshold severity filter."),
+    out: Optional[str] = typer.Option(None, "--out", help="Write the report to the given path."),
+    severity: Optional[str] = typer.Option(None, "--severity", help="Threshold severity filter."),
     exit_code: bool = typer.Option(False, "--exit-code", help="Exit non-zero on findings."),
     no_color: bool = typer.Option(False, "--no-color", help="Disable ANSI colors."),
 ) -> None:
@@ -409,8 +409,8 @@ def gcp_project(
 def azure_subscription(
     fmt: str = typer.Option("table", "--format", help="table | json | sarif"),
     json_out: bool = typer.Option(False, "--json", help="Shorthand for --format json."),
-    out: str | None = typer.Option(None, "--out", help="Write the report to the given path."),
-    severity: str | None = typer.Option(None, "--severity", help="Threshold severity filter."),
+    out: Optional[str] = typer.Option(None, "--out", help="Write the report to the given path."),
+    severity: Optional[str] = typer.Option(None, "--severity", help="Threshold severity filter."),
     exit_code: bool = typer.Option(False, "--exit-code", help="Exit non-zero on findings."),
     no_color: bool = typer.Option(False, "--no-color", help="Disable ANSI colors."),
 ) -> None:
@@ -447,13 +447,13 @@ def azure_subscription(
 
 @app.command("paths")
 def attack_paths_cmd(
-    files: list[Path] = typer.Argument(  # noqa: B008 (typer needs a list annotation)
+    files: List[Path] = typer.Argument(  # noqa: B008 (typer needs a list annotation)
         ...,
         exists=True,
         readable=True,
         help="One `aws iam get-account-authorization-details` export per account.",
     ),
-    start: list[str] = typer.Option(  # noqa: B008
+    start: List[str] = typer.Option(  # noqa: B008
         None, "--from", help="Principal ARN to start from (repeatable). Default: every non-admin."
     ),
     fmt: str = typer.Option("table", "--format", "-f", help="table | json | mermaid"),

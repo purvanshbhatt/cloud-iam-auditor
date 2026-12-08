@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from typer.testing import CliRunner
+from clirunner import make_runner
 
 from cloud_iam_auditor.attack_paths import (
     ADMIN,
@@ -210,7 +210,7 @@ def test_rejects_non_export(tmp_path):
         load_environment([bad])
 
 
-runner = CliRunner()
+runner = make_runner()
 
 
 def test_cli_json_and_exit_code(fixtures_dir):

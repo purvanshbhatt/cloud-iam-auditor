@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from typer.testing import CliRunner
+from clirunner import make_runner
 
 from cloud_iam_auditor.base import Finding, Severity
 from cloud_iam_auditor.main import app
 from cloud_iam_auditor.reporter import Reporter
 
-runner = CliRunner()
+runner = make_runner()
 
 
 def test_render_json_roundtrips_summary_and_findings():
