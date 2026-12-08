@@ -445,6 +445,60 @@ def azure_subscription(
 # ---------------------------------------------------------------------------
 
 
+@app.command("paths")
+def attack_paths_cmd(
+    files: list[Path] = typer.Argument(  # noqa: B008 (typer needs a list annotation)
+        ...,
+        exists=True,
+        readable=True,
+        help="One `aws iam get-account-authorization-details` export per account.",
+    ),
+    start: list[str] = typer.Option(  # noqa: B008
+        None, "--from", help="Principal ARN to start from (repeatable). Default: every non-admin."
+    ),
+    fmt: str = typer.Option("table", "--format", "-f", help="table | json | mermaid"),
+    max_hops: int = typer.Option(6, "--max-hops", help="Longest chain to search."),
+    exit_code: bool = typer.Option(
+        False, "--exit-code", help="Exit 1 when any path to admin is found (for CI)."
+    ),
+) -> None:
+    """Find privilege-escalation and cross-account paths to admin (AWS, offline)."""
+    from .attack_paths import AttackPathError, find_paths, load_environment, to_mermaid
+
+    fmt = fmt.lower()
+    if fmt not in ("table", "json", "mermaid"):
+        status.print(f"[red]error:[/red] unknown format {rich_escape(fmt)}")
+        raise typer.Exit(2)
+    try:
+        env = load_environment(files)
+        paths = find_paths(env, start or None, max_hops=max_hops)
+    except AttackPathError as exc:
+        status.print(f"[red]error:[/red] {rich_escape(str(exc))}")
+        raise typer.Exit(2) from None
+
+    if fmt == "json":
+        sys.stdout.write(json.dumps([p.to_dict() for p in paths], indent=2) + "\n")
+    elif fmt == "mermaid":
+        sys.stdout.write(to_mermaid(paths, env) + "\n")
+    else:
+        if not paths:
+            console.print("[green]No path to admin found.[/green]")
+        for i, path in enumerate(paths, 1):
+            tag = " [magenta](cross-account)[/magenta]" if path.cross_account else ""
+            console.print(
+                f"[bold]Path {i}[/bold]: {rich_escape(path.start)} -> admin "
+                f"in {len(path.steps)} step(s){tag}"
+            )
+            for n, s in enumerate(path.steps, 1):
+                flag = " [yellow](conditional)[/yellow]" if s.conditional else ""
+                console.print(
+                    f"  {n}. {rich_escape(s.technique)}{flag}\n"
+                    f"     needs {', '.join(s.permissions)} | {rich_escape(s.mitre)}"
+                )
+    if exit_code and paths:
+        raise typer.Exit(1)
+
+
 @app.command("rules")
 def list_rules(
     json_out: bool = typer.Option(

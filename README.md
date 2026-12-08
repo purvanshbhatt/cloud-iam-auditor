@@ -18,6 +18,7 @@
 - [Quickstart](#quickstart)
   - [AWS](#aws)
   - [GCP](#gcp)
+- [Attack paths (AWS)](#attack-paths-aws)
 - [CLI reference](#cli-reference)
 - [Detection rules](#detection-rules)
   - [AWS rules (10)](#aws-rules-10)
@@ -87,12 +88,56 @@ iam-audit scan iam/project_bindings.json
 
 The CLI will print `Detected GCP IAM policy...` and run the 5 GCP rules against the bindings array.
 
+## Attack paths (AWS)
+
+`scan` judges one policy at a time. Attackers chain them. `iam-audit paths` takes one
+`get-account-authorization-details` export per account and answers: **if this principal is
+compromised, can it reach admin, and how?** Every hop carries the permissions it needs and a
+MITRE ATT&CK technique, and hops through role trust into another account are flagged.
+
+```bash
+aws iam get-account-authorization-details > dev.json      # run once per account
+aws iam get-account-authorization-details > prod.json
+iam-audit paths dev.json prod.json                         # every non-admin principal
+iam-audit paths dev.json prod.json --from arn:aws:iam::111111111111:user/dev-ci
+iam-audit paths dev.json prod.json -f mermaid              # diagram for a report
+iam-audit paths dev.json prod.json -f json --exit-code     # CI gate
+```
+
+Run against the bundled two-account fixture (`tests/fixtures/authz_account_*.json`), a CI user
+reaches admin in another account in three hops:
+
+```
+Path: arn:aws:iam::111111111111:user/dev-ci -> admin in 3 step(s) (cross-account)
+  1. Pass role lambda-deployer to lambda and run code as it
+     needs iam:PassRole, lambda:CreateFunction, lambda:InvokeFunction | T1548.005
+  2. Assume role OrgAuditRole (trust policy)
+     needs sts:AssumeRole | T1078.004
+  3. Grant myself admin via AttachRolePolicy
+     needs iam:AttachRolePolicy | T1098.003
+```
+
+| Technique | Needs | ATT&CK |
+|---|---|---|
+| New default version of an attached customer policy | `iam:CreatePolicyVersion` | T1098.003 |
+| Attach / put a policy on self or own group | `iam:Attach*Policy`, `iam:Put*Policy` | T1098.003 |
+| Join a group whose policies are admin | `iam:AddUserToGroup` | T1098.003 |
+| Mint keys or set a console password for another user | `iam:CreateAccessKey`, `iam:CreateLoginProfile`, `iam:UpdateLoginProfile` | T1098.001 |
+| Assume a role whose trust names you, your account or `*` (same or cross-account) | `sts:AssumeRole` | T1078.004 |
+| Rewrite a role's trust policy, then assume it | `iam:UpdateAssumeRolePolicy` | T1098.003 |
+| Pass a role to Lambda, EC2, CloudFormation, Glue or ECS and run code as it | `iam:PassRole` + the service's run action | T1548.005 |
+
+Limits: identity policies and explicit `Deny` are evaluated; `Condition` blocks are not (such
+hops are marked `conditional`). Permission boundaries, SCPs and resource policies other than
+role trust are not modelled, so treat a path as a lead to verify, not proof.
+
 ## CLI reference
 
 ```
 iam-audit --version
 iam-audit scan PATH [--json] [--severity LEVEL] [--exit-code] [--no-color]
 iam-audit rules [--json]
+iam-audit paths FILE... [--from ARN] [-f table|json|mermaid] [--max-hops N] [--exit-code]
 ```
 
 | Flag | Purpose |
