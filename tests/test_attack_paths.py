@@ -282,3 +282,84 @@ def test_more_techniques(tmp_path):
     assert "ec2" in paths[u + "launcher"].steps[0].technique
     assert "PutUserPolicy" in paths[u + "selfie"].steps[0].technique
     assert "my group" in paths[u + "grouper"].steps[0].technique
+
+
+def test_policy_evaluation_edges(tmp_path):
+    from urllib.parse import quote
+
+    from cloud_iam_auditor.attack_paths import _parse_document
+
+    stmts = _parse_document(
+        quote(
+            json.dumps(
+                {
+                    "Statement": [
+                        {"Effect": "Allow", "NotAction": "iam:*", "Resource": "*"},
+                        {"Effect": "Allow", "Action": "s3:*", "NotResource": "arn:aws:s3:::secret"},
+                        {"Effect": "Allow", "Resource": "*"},
+                    ]
+                }
+            )
+        )
+    )
+    not_action, not_resource, empty = stmts
+    assert not_action.covers("s3:GetObject", "*")
+    assert not not_action.covers("iam:CreateUser", "*")
+    assert not_resource.covers("s3:GetObject", "arn:aws:s3:::public")
+    assert not not_resource.covers("s3:GetObject", "arn:aws:s3:::secret")
+    assert not empty.covers("s3:GetObject", "*")
+
+
+def test_deny_trust_and_group_paths(tmp_path):
+    acct = "666666666666"
+    data = {
+        "UserDetailList": [
+            _user(
+                "joiner",
+                [
+                    {"Effect": "Allow", "Action": "iam:AddUserToGroup", "Resource": "*"},
+                    {"Effect": "Allow", "Action": "iam:AttachRolePolicy", "Resource": "*"},
+                    {"Effect": "Allow", "Action": "iam:CreatePolicyVersion", "Resource": "*"},
+                    {"Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "*"},
+                ],
+                acct=acct,
+            )
+        ],
+        "GroupDetailList": [
+            {
+                "GroupName": "inline-admins",
+                "Arn": f"arn:aws:iam::{acct}:group/inline-admins",
+                "GroupPolicyList": [
+                    {"PolicyDocument": {"Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}}
+                ],
+                "AttachedManagedPolicies": [{"PolicyArn": f"arn:aws:iam::{acct}:policy/noversion"}],
+            },
+            {
+                "GroupName": "elsewhere",
+                "Arn": "arn:aws:iam::777777777777:group/elsewhere",
+                "GroupPolicyList": [],
+                "AttachedManagedPolicies": [],
+            },
+        ],
+        "RoleDetailList": [
+            {
+                "RoleName": "DenyTrust",
+                "Arn": f"arn:aws:iam::{acct}:role/DenyTrust",
+                "AssumeRolePolicyDocument": {
+                    "Statement": [
+                        {"Effect": "Deny", "Principal": "*", "Action": "sts:AssumeRole"},
+                        {"Effect": "Allow", "Principal": "*", "Action": "sts:TagSession"},
+                        {"Effect": "Allow", "Principal": "*", "Action": "sts:AssumeRole"},
+                    ]
+                },
+                "AttachedManagedPolicies": [],
+                "RolePolicyList": [],
+            }
+        ],
+        "Policies": [
+            {"Arn": f"arn:aws:iam::{acct}:policy/noversion", "PolicyVersionList": []}
+        ],
+    }
+    env = load_environment([_write(tmp_path, "g.json", data)])
+    (path,) = find_paths(env)
+    assert "inline-admins" in path.steps[0].technique
