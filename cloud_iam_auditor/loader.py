@@ -18,10 +18,10 @@ import json
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict
 
-Statement = dict[str, Any]
-Binding = dict[str, Any]
+Statement = Dict[str, Any]
+Binding = Dict[str, Any]
 
 
 class Provider(str, Enum):

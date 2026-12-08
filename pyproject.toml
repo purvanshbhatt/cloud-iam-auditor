@@ -97,6 +97,10 @@ target-version = "py38"
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501"]
 
+[tool.ruff.lint.pyupgrade]
+# Typer reads annotations at runtime, so keep Optional/List for Python 3.8/3.9.
+keep-runtime-typing = true
+
 [tool.pytest.ini_options]
 minversion = "7.0"
 addopts = "-ra -q"

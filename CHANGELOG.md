@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`iam-audit paths`: AWS privilege-escalation and cross-account attack paths.** Loads one
+  `get-account-authorization-details` export per account, builds a "can act as" graph
+  (policy versioning, self-attach, group joins, access-key and login-profile takeover,
+  role assumption including cross-account trust, trust-policy rewrite, PassRole to
+  Lambda/EC2/CloudFormation/Glue/ECS) and prints the shortest chain to admin for each
+  principal, with the permissions and MITRE ATT&CK ID for every hop. Output as table,
+  JSON or Mermaid; `--exit-code` for CI.
+
 ### Planned
 
 - HTML report export

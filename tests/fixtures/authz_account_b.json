@@ -1,0 +1,51 @@
+{
+  "UserDetailList": [],
+  "GroupDetailList": [],
+  "RoleDetailList": [
+    {
+      "RoleName": "OrgAuditRole",
+      "Arn": "arn:aws:iam::222222222222:role/OrgAuditRole",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [{"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::111111111111:root"}, "Action": "sts:AssumeRole"}]
+      },
+      "AttachedManagedPolicies": [
+        {"PolicyName": "audit-tools", "PolicyArn": "arn:aws:iam::222222222222:policy/audit-tools"}
+      ],
+      "RolePolicyList": []
+    },
+    {
+      "RoleName": "BreakGlass",
+      "Arn": "arn:aws:iam::222222222222:role/BreakGlass",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [{"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::222222222222:root"}, "Action": "sts:AssumeRole",
+                       "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}}]
+      },
+      "AttachedManagedPolicies": [
+        {"PolicyName": "AdministratorAccess", "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}
+      ],
+      "RolePolicyList": []
+    }
+  ],
+  "Policies": [
+    {
+      "PolicyName": "audit-tools",
+      "Arn": "arn:aws:iam::222222222222:policy/audit-tools",
+      "DefaultVersionId": "v1",
+      "PolicyVersionList": [
+        {
+          "VersionId": "v1",
+          "IsDefaultVersion": true,
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": ["iam:Get*", "iam:List*"], "Resource": "*"},
+              {"Effect": "Allow", "Action": "iam:AttachRolePolicy", "Resource": "arn:aws:iam::222222222222:role/OrgAuditRole"}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

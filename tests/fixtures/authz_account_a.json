@@ -1,0 +1,100 @@
+{
+  "UserDetailList": [
+    {
+      "UserName": "dev-ci",
+      "Arn": "arn:aws:iam::111111111111:user/dev-ci",
+      "GroupList": [],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": [
+        {
+          "PolicyName": "ci-deploy",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": ["lambda:CreateFunction", "lambda:InvokeFunction"], "Resource": "*"},
+              {"Effect": "Allow", "Action": "iam:PassRole", "Resource": "arn:aws:iam::111111111111:role/lambda-deployer"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "UserName": "intern",
+      "Arn": "arn:aws:iam::111111111111:user/intern",
+      "GroupList": ["readers"],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": [
+        {
+          "PolicyName": "key-rotation-helper",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": "iam:CreateAccessKey", "Resource": "arn:aws:iam::111111111111:user/*"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "UserName": "ops-admin",
+      "Arn": "arn:aws:iam::111111111111:user/ops-admin",
+      "GroupList": [],
+      "AttachedManagedPolicies": [
+        {"PolicyName": "AdministratorAccess", "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}
+      ],
+      "UserPolicyList": []
+    },
+    {
+      "UserName": "auditor",
+      "Arn": "arn:aws:iam::111111111111:user/auditor",
+      "GroupList": ["readers"],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": [
+        {
+          "PolicyName": "deny-iam-writes",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": "iam:CreateAccessKey", "Resource": "*"},
+              {"Effect": "Deny", "Action": "iam:CreateAccessKey", "NotResource": "arn:aws:iam::111111111111:user/auditor"}
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "GroupDetailList": [
+    {
+      "GroupName": "readers",
+      "Arn": "arn:aws:iam::111111111111:group/readers",
+      "GroupPolicyList": [
+        {
+          "PolicyName": "read",
+          "PolicyDocument": {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": ["s3:Get*", "s3:List*"], "Resource": "*"}]}
+        }
+      ],
+      "AttachedManagedPolicies": []
+    }
+  ],
+  "RoleDetailList": [
+    {
+      "RoleName": "lambda-deployer",
+      "Arn": "arn:aws:iam::111111111111:role/lambda-deployer",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [{"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "org-audit-hop",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [{"Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::222222222222:role/OrgAuditRole"}]
+          }
+        }
+      ]
+    }
+  ],
+  "Policies": []
+}
